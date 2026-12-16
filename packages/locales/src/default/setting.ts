@@ -2457,6 +2457,26 @@ When I am ___, I need ___
   'storageOverage.monthlyCapDesc':
     'Leave empty for unlimited. Uploads will be blocked when the cap is reached.',
   'storageOverage.noPaymentMethod': 'Please add a payment method to enable storage pay-as-you-go.',
+  'storageOverage.payOnce.addCardFailed': 'Could not open the payment page. Please try again.',
+  'storageOverage.payOnce.cardDesc': 'Pay-as-you-go storage is billed monthly to this card.',
+  'storageOverage.payOnce.cardTitle': 'Add a payment method',
+  'storageOverage.payOnce.desc':
+    'A one-time plan cannot bill storage monthly, so pay-as-you-go is not available yet. Two steps unlock it:',
+  'storageOverage.payOnce.subscribeDesc':
+    'When your one-time plan ends, choose monthly or yearly billing, then turn on pay-as-you-go here.',
+  'storageOverage.payOnce.subscribeDescWithDate':
+    'Your one-time plan ends on {{date}}. Then choose monthly or yearly billing and turn on pay-as-you-go here.',
+  'storageOverage.payOnce.subscribeTitle': 'Switch to a monthly or yearly plan',
+  'storageOverage.quota.action': 'Get more storage',
+  'storageOverage.quota.askOwner': 'Ask a workspace owner to get more storage.',
+  'storageOverage.quota.fileFull':
+    'File storage is full. New uploads will fail until you free up space or get more storage.',
+  'storageOverage.quota.fileNearlyFull':
+    'File storage is almost full. Get more storage to keep uploading past the included size.',
+  'storageOverage.quota.vectorFull':
+    'Vector storage is full. New files will not be indexed for search until you delete files you no longer need.',
+  'storageOverage.quota.vectorNearlyFull':
+    'Vector storage is almost full. Once it is full, new files will not be indexed for search.',
   'storageOverage.rate':
     'About {{limitedMonthlyRate}}/GB/month for a limited time (regular {{regularMonthlyRate}}).',
   // The sandbox workspace is the same bargain on different storage, so only
@@ -2711,6 +2731,12 @@ When I am ___, I need ___
   'trash.workspaceDesc':
     'Public shows the shared content members deleted. Private shows only the private content you deleted, and no one else can see it. Deleted items stay here for {{days}} days and can be restored. After that they are removed permanently.',
   'workspace.apiKey.viewUsageInConsole': 'View usage in console',
+  'workspace.auditLog.actions.device.command_executed': 'Device command run',
+  'workspace.auditLog.actions.device.file_written': 'Device file written',
+  'workspace.auditLog.actions.device.git_operated': 'Device git operation',
+  'workspace.auditLog.actions.sandbox.command_executed': 'Sandbox command run',
+  'workspace.auditLog.actions.sandbox.created': 'Sandbox created',
+  'workspace.auditLog.actions.sandbox.file_written': 'Sandbox file written',
   'workspace.create.descPlaceholder': 'Describe what this workspace is for (optional)',
   'workspace.create.namePlaceholder': 'e.g. Acme Team',
   'workspace.create.submit': 'Create workspace',
