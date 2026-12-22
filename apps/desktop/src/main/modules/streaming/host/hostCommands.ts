@@ -2,12 +2,15 @@ import type { IceServerInput } from '../transport/iceServers';
 import type { SignalMessage } from '../transport/signaling';
 
 export type PublishingSource =
-  { kind: 'display' } | { kind: 'simulator'; name: string } | { kind: 'window'; name: string };
+  | { kind: 'display' }
+  | { kind: 'android'; name: string }
+  | { kind: 'simulator'; name: string }
+  | { kind: 'window'; name: string };
 
 /** Commands the main process sends to the stream host utility process over its parentPort. */
 export type HostCommand =
   | { type: 'attach-viewer' }
-  /** Publisher and viewer in one process over localhost (M0 harness). */
+  /** Publisher and viewer in one process over localhost: this Mac's own Simulators. */
   | { type: 'start-loopback' }
   /** One end of a real session; signaling flows through the main process and Device Gateway. */
   | {
