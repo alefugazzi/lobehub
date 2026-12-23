@@ -94,4 +94,20 @@ describe('MemoryManifest', () => {
       Object.values(MemoryApiName).sort(),
     );
   });
+
+  it('records explicit requests before the relevance gate applies', () => {
+    const section = (tag: string) =>
+      systemPrompt.slice(systemPrompt.indexOf(`\n<${tag}>\n`), systemPrompt.indexOf(`</${tag}>`));
+    const explicit = section('explicit_requests');
+    const gate = section('worth_remembering');
+
+    expect(explicit).toContain('<worth_remembering> does not apply');
+    expect(explicit).toContain('Only secrets');
+    expect(gate).toContain('For everything the user did not ask you to remember');
+    expect(gate).toContain('would knowing this change the answer');
+    expect(gate).toContain('cannot be looked up elsewhere');
+    expect(systemPrompt.indexOf('\n<explicit_requests>\n')).toBeLessThan(
+      systemPrompt.indexOf('\n<worth_remembering>\n'),
+    );
+  });
 });
