@@ -8,9 +8,12 @@ import { and, count, eq, inArray, isNotNull, like, or, sql } from 'drizzle-orm';
 
 import { clampToolIdentifier } from '@/utils/clampToolIdentifier';
 
+import { newTopicMetadata } from '../../models/topic/create';
 import { agents, messagePlugins, messages, threads, topics } from '../../schemas';
 import type { LobeChatDatabase } from '../../type';
 import { idGenerator } from '../../utils/idGenerator';
+import { importedMessageMetadata } from '../../utils/importedMessageMetadata';
+import { withoutEngine } from '../../utils/loopBranch';
 import { buildWorkspaceWhere } from '../../utils/workspace';
 
 /** topic clientId convention of an imported session: `<source>-session-<sessionId>` */
@@ -122,7 +125,7 @@ export class HeteroSessionImporterRepo {
 
       // 1. find or create the topic by clientId within the active scope
       const [existingTopic] = await tx
-        .select({ id: topics.id, isDeleted: topics.isDeleted, metadata: topics.metadata })
+        .select({ id: topics.id, isDeleted: topics.isDeleted })
         .from(topics)
         .where(and(eq(topics.clientId, session.topicClientId), this.identityScopeWhere(topics)));
 
@@ -164,7 +167,9 @@ export class HeteroSessionImporterRepo {
         if (Object.keys(metadataPatch).length > 0)
           await tx
             .update(topics)
-            .set({ metadata: { ...existingTopic.metadata, ...metadataPatch } })
+            .set({
+              metadata: sql`coalesce(${topics.metadata}, '{}'::jsonb) || ${JSON.stringify(metadataPatch)}::jsonb`,
+            })
             .where(eq(topics.id, topicId));
       } else {
         topicId = idGenerator('topics');
@@ -173,7 +178,12 @@ export class HeteroSessionImporterRepo {
           clientId: session.topicClientId,
           groupId: groupId || null,
           id: topicId,
-          metadata: { ...session.metadata, ...metadataPatch },
+          // The agent picks the engine of the topic, not the imported metadata.
+          metadata: newTopicMetadata(
+            { userId: this.userId, workspaceId: this.workspaceId },
+            agentId,
+            { ...withoutEngine(session.metadata), ...metadataPatch },
+          ),
           // An imported CLI session has no pinned model — the transcript's own
           // records carry it per message — but the runtime is known, and a topic
           // left with a NULL provider reads as "not a hetero session" to every
@@ -310,7 +320,7 @@ export class HeteroSessionImporterRepo {
         content: m.content,
         createdAt: timestamp,
         id: clientIdToDbId.get(m.clientId)!,
-        metadata: m.metadata ?? null,
+        metadata: importedMessageMetadata(m.metadata),
         model: m.model ?? null,
         parentId: m.parentClientId ? (clientIdToDbId.get(m.parentClientId) ?? null) : null,
         provider: m.provider ?? null,

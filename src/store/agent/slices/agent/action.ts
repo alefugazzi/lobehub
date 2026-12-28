@@ -3,6 +3,7 @@ import { type AgentContextDocument } from '@lobechat/context-engine';
 import { getHeterogeneousTypeLabel } from '@lobechat/heterogeneous-agents';
 import {
   applyHeteroEnvRemovals,
+  applySavedHeterogeneousProvidersPatch,
   applyWorkingDirByDevicePatch,
   getRemovedHeteroEnvKeys,
   isChatGroupSessionId,
@@ -116,6 +117,7 @@ export const mergeAgentConfig = (
     if (Object.hasOwn(config, 'profile')) draft.value.profile = config.profile;
     const agencyConfig = draft.value.agencyConfig;
     applyHeteroEnvRemovals(agencyConfig, config.agencyConfig);
+    applySavedHeterogeneousProvidersPatch(agencyConfig, config.agencyConfig);
     if (agencyConfig && options?.workingDirByDeviceSnapshot) {
       // Complete server snapshots also remove device entries omitted by the server.
       agencyConfig.workingDirByDevice = config.agencyConfig?.workingDirByDevice;
@@ -911,6 +913,15 @@ export class AgentSliceActionImpl {
     const env = agencyConfig.heterogeneousProvider?.env;
     if (env) for (const key of getRemovedHeteroEnvKeys(agencyConfigPatch)) env[key] = undefined;
 
+    // Replace stashed driver snapshots atomically (and avoid re-sending untouched snapshots)
+    // so deleted environment variables or overrides in a re-stashed driver stay deleted.
+    delete agencyConfig.savedHeterogeneousProviders;
+    if (agencyConfigPatch.savedHeterogeneousProviders) {
+      agencyConfig.savedHeterogeneousProviders = {
+        ...agencyConfigPatch.savedHeterogeneousProviders,
+      };
+    }
+
     // Settings editors may spread a stale agencyConfig. Only directory edits
     // explicitly identify devices whose selections should be written.
     delete agencyConfig.workingDirByDevice;
@@ -936,8 +947,14 @@ export class AgentSliceActionImpl {
     const mergedData = this.#mergeLatestAgencyConfigPatch(id, data, replaceWorkingDirDeviceIds);
     const scope = getCacheScope();
 
-    // 1. Optimistic update (instant UI feedback)
-    internal_dispatchAgentMap(id, mergedData, { replaceWorkingDirDeviceIds });
+    // Switching the next topic's engine must wait for authorization. Other
+    // form edits retain their optimistic UI, also when they repeat the engine.
+    const harness = data.chatConfig?.newTopicHarness;
+    const requiresConfirmation =
+      harness !== undefined &&
+      harness !== (this.#get().agentMap[id]?.chatConfig?.newTopicHarness ?? 'legacy');
+    if (!requiresConfirmation)
+      internal_dispatchAgentMap(id, mergedData, { replaceWorkingDirDeviceIds });
     updateSaveStatus('saving');
 
     try {
@@ -957,6 +974,12 @@ export class AgentSliceActionImpl {
             signal,
           )
         : await agentService.updateAgentConfig(id, mergedData, signal, replaceWorkingDirDeviceIds);
+
+      if (requiresConfirmation) {
+        if (!result?.success) throw new Error('The agent settings were not saved.');
+        if (!result.agent)
+          internal_dispatchAgentMap(id, mergedData, { replaceWorkingDirDeviceIds });
+      }
 
       // 3. Apply returned data, then invalidate the SWR key for later subscribers.
       if (result?.success && result.agent) {
